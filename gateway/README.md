@@ -18,6 +18,26 @@ arguments, plus an overload returning `std::vector<double>`).
 
 The `pump_gateway` library links `pumpstation::hydro`.
 
+## FrameCollector
+
+`pump::FrameCollector` (`include/frame_collector.hpp`) owns a
+`pump::ByteTransport` (abstract; `pump::FakeTransport` is the in-memory fake in
+`include/byte_transport.hpp`) and feeds the bytes into the C device library
+(`pumpstation::device`, linked privately by `pump_gateway`).
+
+- `poll()` reads until the transport returns 0 and returns the number of
+  accepted sample frames; `feed(std::span<const std::byte>)` feeds directly.
+- `nextSample()` / `nextAlarmEdge()` return `std::optional`; `pendingSamples()`
+  is a `std::span` over the queued samples; `alarmState()` returns an
+  `AlarmMask`. Alarms are an `enum class Alarm`, edges carry
+  `AlarmEdgeKind::Raised`/`Cleared` and the timestamp of the causing sample.
+- Results do not depend on how the stream is split across reads. Partial
+  frames, garbage between frames and bad-CRC frames are handled by the device
+  library, which only resynchronises; frames for another address or function
+  are ignored.
+- No C type, header or macro is part of the public API. `no_c_leak_test` and
+  `gateway_headers_no_c` check this.
+
 ## RulesEngine
 
 `pump::RulesEngine` (`include/rules_engine.hpp`) evaluates station samples
@@ -30,7 +50,21 @@ Rule kinds: `pressure_above` (pressure > `threshold` for `samples` consecutive
 samples), `level_below` (level < `threshold`), `comms_lost` (no sample for more
 than `timeout_ms`; only stations that have sent a frame are monitored, checked
 in `tick`) and `alarm_edge` (raised edge intersecting `alarm_mask`; cleared
-edges are ignored).
+edges are ignored) and `forecast_overflow` (see below).
+
+`forecast_overflow` runs `HydroModel::forecastLevels` for `horizon_steps` steps
+of `step_s` seconds from the latest sample and fires when the predicted level
+reaches `high_limit` or falls to `low_limit` (metres; at least one is
+required, both within `[0, tank_height_m]`). Event type `forecast_overflow`,
+message `... predicted high|low level limit in <t> s (step <k>)`; a level
+already past a limit reports `0.0 s (step 0)`. Sample `level_mm` is converted
+to metres; the pump state comes from `StationSample::flow_lpm` (0 = stopped,
+zero outflow; otherwise `flow_lpm/60000` m3/s, held constant). Inflow is an
+estimate: the level change since the previous sample of the station plus the
+outflow, clamped to >= 0, or the configured `inflow_m3s` for the first sample.
+Samples with a non-finite level or flow are skipped and are not used as the previous sample for the inflow estimate. Config keys: `horizon_steps`,
+`step_s`, `tank_area_m2`, `tank_height_m`, `high_limit`, `low_limit`,
+`inflow_m3s`.
 
 Cooldown: per rule and station, a match fires only if no event of that rule and
 station was written within the last `cooldown_ms`. Suppressed matches do not
@@ -41,3 +75,57 @@ Config (`RulesEngine::loadRules`): `key=value` lines, `#` comments, a rule
 starts at `rule=<name>`; keys `kind`, `enabled`, `threshold`, `samples`,
 `timeout_ms`, `cooldown_ms`, `station`, `alarm_mask` (hex). Malformed input
 throws `std::invalid_argument` with the line number.
+
+## pumpctl
+
+`pumpctl` is the operator command line (`src/pumpctl_main.cpp`). All logic lives in
+in-process handlers (`include/pumpctl.hpp`: `runPumpctl`, `cmdStatus`, `cmdEvents`,
+`cmdRules`) that return a `CliResult{exit_code, output}`, so tests call them without
+spawning processes. Arguments are parsed by hand.
+
+```
+pumpctl [--log PATH] [--snapshot PATH] [--rules PATH] <command> [args]
+  status                              latest sample and alarm state per station
+  events [--since N] [--station ID]   events with sequence number > N (exclusive)
+  rules list | enable <name> | disable <name>
+```
+
+- `events` reads the log through `EventLog::read` (never writes; a torn tail is
+  ignored). `--since N` takes an unsigned 64-bit decimal; `--since=N` and
+  `--station=ID` forms work; both filters combine with AND. Output is one line per
+  event: `seq<TAB>timestamp_ms<TAB>station<TAB>type<TAB>message`, with control
+  characters escaped.
+- `status` reads an in-memory snapshot or `--snapshot PATH`: one station per line,
+  whitespace-separated `key=value` tokens (`station`, `timestamp_s`, `flow_lpm`,
+  `pressure_kpa`, `level_mm`, `motor_current_ma`, `flags`, `alarm_mask` in hex),
+  `#` comments; a later line for the same station replaces an earlier one.
+- `rules` operates on a `RulesEngine` loaded from `--rules PATH`. Enable/disable only
+  affects the running process and is not persisted. The engine is backed by a scratch
+  log in the temp directory, never the real event log.
+- Exit codes: 0 success, 1 runtime failure (unreadable log/snapshot, unknown rule,
+  malformed file), 2 usage error (unknown subcommand, bad or missing arguments);
+  usage errors print the usage text.
+
+## Station simulator
+
+`gateway/include/station_simulator.hpp` provides `pump::StationSimulator`, a
+`ByteTransport` that serves a deterministic byte stream for 1..20 simulated
+stations (addresses 1..N, otherwise `std::invalid_argument`). Frames are built
+with the C frame codec (function 0x10, 14-byte sample payload, CRC-16/Modbus),
+which stays private to the library; the public header uses C++ types only. It
+can be passed straight to `FrameCollector`.
+
+Scenarios, selectable by name with `scenarioFromName` (list: `scenarioNames()`):
+`normal`, `high_pressure` (pressure rises to 700..749 kPa from the middle of the
+run), `falling_level` (level falls monotonically from about 2000 mm to 0) and
+`silent` (two frames, then nothing, so `comms_lost` can fire). `SimConfig`
+sets a default scenario plus per-station overrides, the seed, the tick count and
+the interval between ticks. Frames are ordered tick by tick, then by address.
+
+Determinism: the same seed, scenario assignment, station count, tick count and
+interval give identical bytes, independent of read chunk size and across
+`reset()`. A built-in PRNG is used (no `<random>` distributions, no clock).
+
+CLI: `sim_station_cli [--list] [--scenario <name>] [--seed <n>] [--stations <1..20>]
+[--ticks <n>] [--hex]` writes raw bytes (or hex) to stdout; `--list` prints the
+scenario names. Bad arguments print a message to stderr and exit with status 2.

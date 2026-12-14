@@ -3,8 +3,14 @@
 #include <cctype>
 #include <charconv>
 #include <cmath>
+#include <algorithm>
+#include <cstdio>
 #include <fstream>
+#include <optional>
 #include <stdexcept>
+#include <vector>
+
+#include "hydro_model.hpp"
 
 namespace pump {
 
@@ -16,6 +22,7 @@ const char* kindName(RuleKind k) {
         case RuleKind::LevelBelow: return "level_below";
         case RuleKind::CommsLost: return "comms_lost";
         case RuleKind::AlarmEdge: return "alarm_edge";
+        case RuleKind::ForecastOverflow: return "forecast_overflow";
     }
     return "rule";
 }
@@ -74,6 +81,59 @@ bool RulesEngine::fire(std::size_t idx, const std::string& station, const std::s
     return true;
 }
 
+// Inflow in m3/s: derived from the level change since the previous sample
+// (volume change plus outflow, never negative) when one exists, otherwise the
+// rule's configured inflow_m3s.
+static double estimateInflow(const Rule& r, const std::optional<double>& prev_level_m,
+                             double prev_outflow_m3s, double dt_s, double level_m) {
+    if (!prev_level_m || dt_s <= 0) return r.inflow_m3s;
+    double q = (level_m - *prev_level_m) * r.tank_area_m2 / dt_s + prev_outflow_m3s;
+    return std::max(0.0, q);
+}
+
+bool RulesEngine::forecast(std::size_t idx, const std::string& station, const StationSample& s,
+                           std::int64_t now_ms) {
+    const Rule& r = rules_[idx];
+    if (!std::isfinite(s.level_mm) || !std::isfinite(s.flow_lpm)) return false;
+    const double level = s.level_mm / 1000.0;
+    const double outflow = s.flow_lpm > 0 ? s.flow_lpm / 60000.0 : 0.0;
+    const bool has_high = !std::isnan(r.high_limit_m), has_low = !std::isnan(r.low_limit_m);
+    std::optional<double> prev;
+    double prev_out = 0, dt = 0;
+    if (auto it = last_sample_.find(station); it != last_sample_.end()) {
+        prev = it->second.level_m;
+        prev_out = it->second.outflow_m3s;
+        dt = static_cast<double>(now_ms - it->second.t_ms) / 1000.0;
+    }
+    // Outflow of the previous interval is what produced the observed change.
+    const double inflow = estimateInflow(r, prev, prev_out, dt, level);
+
+    auto report = [&](bool high, std::size_t step, double t_s) {
+        char buf[32];
+        std::snprintf(buf, sizeof buf, "%.1f", t_s);
+        return fire(idx, station,
+                    std::string("predicted ") + (high ? "high" : "low") +
+                        " level limit in " + buf + " s (step " + std::to_string(step) + ")",
+                    now_ms);
+    };
+    if (has_high && level >= r.high_limit_m) return report(true, 0, 0.0);
+    if (has_low && level <= r.low_limit_m) return report(false, 0, 0.0);
+
+    try {
+        std::vector<double> in(r.horizon_steps, inflow), out(r.horizon_steps, outflow);
+        auto lv = HydroModel().forecastLevels(in, out, level, r.tank_area_m2, r.tank_height_m,
+                                              r.step_s);
+        for (std::size_t k = 0; k < lv.size(); ++k) {
+            const double t = static_cast<double>(k + 1) * r.step_s;
+            if (has_high && lv[k] >= r.high_limit_m) return report(true, k + 1, t);
+            if (has_low && lv[k] <= r.low_limit_m) return report(false, k + 1, t);
+        }
+    } catch (const std::invalid_argument&) {
+        // Non-finite or out-of-range sample data: skip this sample.
+    }
+    return false;
+}
+
 int RulesEngine::onSample(const std::string& station, const StationSample& s,
                           std::int64_t now_ms) {
     last_seen_[station] = now_ms;
@@ -104,11 +164,18 @@ int RulesEngine::onSample(const std::string& station, const StationSample& s,
                          now_ms))
                     ++n;
                 break;
+            case RuleKind::ForecastOverflow:
+                if (forecast(i, station, s, now_ms)) ++n;
+                break;
             case RuleKind::CommsLost:
             case RuleKind::AlarmEdge:
                 break;
         }
     }
+    // Samples with non-finite data must not become the estimation baseline.
+    if (std::isfinite(s.level_mm) && std::isfinite(s.flow_lpm))
+        last_sample_[station] = {now_ms, s.level_mm / 1000.0,
+                                 s.flow_lpm > 0 ? s.flow_lpm / 60000.0 : 0.0};
     return n;
 }
 
@@ -171,7 +238,20 @@ std::vector<Rule> RulesEngine::loadRules(const std::filesystem::path& path) {
 std::vector<Rule> RulesEngine::loadRules(std::istream& in) {
     std::vector<Rule> rules;
     std::string raw;
-    int line = 0;
+    int line = 0, rule_line = 0;
+    // Cross-key validation, reported against the rule's `rule=` line.
+    auto check_rule = [&]() {
+        if (rules.empty() || rules.back().kind != RuleKind::ForecastOverflow) return;
+        const Rule& r = rules.back();
+        const bool hi = !std::isnan(r.high_limit_m), lo = !std::isnan(r.low_limit_m);
+        if (r.horizon_steps == 0 || r.step_s <= 0 || r.tank_area_m2 <= 0 || r.tank_height_m <= 0)
+            bad(rule_line, "forecast_overflow needs horizon_steps, step_s, tank_area_m2, tank_height_m");
+        if (!hi && !lo) bad(rule_line, "forecast_overflow needs high_limit or low_limit");
+        if ((hi && (r.high_limit_m < 0 || r.high_limit_m > r.tank_height_m)) ||
+            (lo && (r.low_limit_m < 0 || r.low_limit_m > r.tank_height_m)))
+            bad(rule_line, "limits must be within [0, tank_height_m]");
+        if (hi && lo && r.high_limit_m <= r.low_limit_m) bad(rule_line, "high_limit must be > low_limit");
+    };
     while (std::getline(in, raw)) {
         ++line;
         std::string text = trim(raw);
@@ -182,8 +262,10 @@ std::vector<Rule> RulesEngine::loadRules(std::istream& in) {
         std::string val = trim(text.substr(eq + 1));
         if (key == "rule") {
             if (val.empty()) bad(line, "missing value for rule");
+            check_rule();
             rules.emplace_back();
             rules.back().name = val;
+            rule_line = line;
             continue;
         }
         if (rules.empty()) bad(line, "key before first rule=");
@@ -194,6 +276,7 @@ std::vector<Rule> RulesEngine::loadRules(std::istream& in) {
             else if (val == "level_below") r.kind = RuleKind::LevelBelow;
             else if (val == "comms_lost") r.kind = RuleKind::CommsLost;
             else if (val == "alarm_edge") r.kind = RuleKind::AlarmEdge;
+            else if (val == "forecast_overflow") r.kind = RuleKind::ForecastOverflow;
             else bad(line, "unknown kind '" + val + "'");
         } else if (key == "enabled") {
             if (val == "true" || val == "1") r.enabled = true;
@@ -210,12 +293,29 @@ std::vector<Rule> RulesEngine::loadRules(std::istream& in) {
             r.cooldown_ms = parseInt<std::int64_t>(val, line, key);
         } else if (key == "alarm_mask") {
             r.alarm_mask = parseInt<std::uint32_t>(val, line, key, 16);
+        } else if (key == "horizon_steps") {
+            r.horizon_steps = parseInt<std::size_t>(val, line, key);
+            if (r.horizon_steps == 0 || r.horizon_steps > 1000000)
+                bad(line, "horizon_steps must be in 1..1000000");
+        } else if (key == "step_s" || key == "tank_area_m2" || key == "tank_height_m") {
+            double d = parseDouble(val, line, key);
+            if (d <= 0) bad(line, key + " must be > 0");
+            (key == "step_s" ? r.step_s : key == "tank_area_m2" ? r.tank_area_m2
+                                                                 : r.tank_height_m) = d;
+        } else if (key == "high_limit") {
+            r.high_limit_m = parseDouble(val, line, key);
+        } else if (key == "low_limit") {
+            r.low_limit_m = parseDouble(val, line, key);
+        } else if (key == "inflow_m3s") {
+            r.inflow_m3s = parseDouble(val, line, key);
+            if (r.inflow_m3s < 0) bad(line, "inflow_m3s must be >= 0");
         } else if (key == "station") {
             r.station = val;
         } else {
             bad(line, "unknown key '" + key + "'");
         }
     }
+    check_rule();
     return rules;
 }
 

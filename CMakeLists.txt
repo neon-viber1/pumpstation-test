@@ -17,6 +17,7 @@ enable_testing()
 add_subdirectory(device)
 add_subdirectory(hydro)
 add_subdirectory(gateway)
+add_subdirectory(tests)
 
 cmake_language(DEFER CALL pump_write_warning_coverage)
 add_test(NAME pump_warnings_coverage
