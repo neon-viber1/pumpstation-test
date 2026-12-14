@@ -37,3 +37,27 @@ The `pump_gateway` library links `pumpstation::hydro`.
   are ignored.
 - No C type, header or macro is part of the public API. `no_c_leak_test` and
   `gateway_headers_no_c` check this.
+
+## RulesEngine
+
+`pump::RulesEngine` (`include/rules_engine.hpp`) evaluates station samples
+(`onSample`), device alarm edges (`onAlarmEdge`) and elapsed time (`tick`)
+against declarative `Rule` structs. Every match is appended to the `EventLog`
+(timestamp = the `now_ms` passed in, type = rule kind, message starts with the
+rule name); the engine keeps no event list of its own.
+
+Rule kinds: `pressure_above` (pressure > `threshold` for `samples` consecutive
+samples), `level_below` (level < `threshold`), `comms_lost` (no sample for more
+than `timeout_ms`; only stations that have sent a frame are monitored, checked
+in `tick`) and `alarm_edge` (raised edge intersecting `alarm_mask`; cleared
+edges are ignored).
+
+Cooldown: per rule and station, a match fires only if no event of that rule and
+station was written within the last `cooldown_ms`. Suppressed matches do not
+extend the cooldown. `setEnabled(name, bool)` toggles a rule at runtime (returns
+false for unknown names); disabled rules do nothing and their counters reset.
+
+Config (`RulesEngine::loadRules`): `key=value` lines, `#` comments, a rule
+starts at `rule=<name>`; keys `kind`, `enabled`, `threshold`, `samples`,
+`timeout_ms`, `cooldown_ms`, `station`, `alarm_mask` (hex). Malformed input
+throws `std::invalid_argument` with the line number.

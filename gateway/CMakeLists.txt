@@ -1,4 +1,4 @@
-add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp src/frame_collector.cpp)
+add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp src/frame_collector.cpp src/rules_engine.cpp)
 target_include_directories(pump_gateway PUBLIC include)
 target_link_libraries(pump_gateway PUBLIC pumpstation::hydro)
 
@@ -36,3 +36,8 @@ add_test(NAME no_c_leak_test COMMAND no_c_leak_test)
 add_test(NAME gateway_headers_no_c
   COMMAND ${CMAKE_COMMAND} -DINCLUDE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/include
           -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/no_c_include_check.cmake)
+
+add_executable(rules_engine_test tests/rules_engine_test.cpp)
+target_link_libraries(rules_engine_test PRIVATE pump_gateway)
+target_compile_options(rules_engine_test PRIVATE -Wall -Wextra)
+add_test(NAME rules_engine_test COMMAND rules_engine_test)
