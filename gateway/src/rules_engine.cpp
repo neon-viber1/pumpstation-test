@@ -103,7 +103,7 @@ bool RulesEngine::forecast(std::size_t idx, const std::string& station, const St
     if (auto it = last_sample_.find(station); it != last_sample_.end()) {
         prev = it->second.level_m;
         prev_out = it->second.outflow_m3s;
-        dt = (now_ms - it->second.t_ms) / 1000.0;
+        dt = static_cast<double>(now_ms - it->second.t_ms) / 1000.0;
     }
     // Outflow of the previous interval is what produced the observed change.
     const double inflow = estimateInflow(r, prev, prev_out, dt, level);

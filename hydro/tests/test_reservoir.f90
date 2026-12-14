@@ -27,7 +27,7 @@ program test_reservoir
   qout = 1.0_c_double
   st = forecast_levels(qin, qout, 4_c_size_t, 0.5_c_double, 10.0_c_double, &
                        100.0_c_double, 10.0_c_double, out)
-  call check(st == 0 .and. all(out(1:4) == 0.0_c_double), "empty clamp")
+  call check(st == 0 .and. all(abs(out(1:4)) < 1e-12_c_double), "empty clamp")
 
   qin = 1.0_c_double
   qout = 0.0_c_double
@@ -38,7 +38,7 @@ program test_reservoir
   out = -1.0_c_double
   st = forecast_levels(qin, qout, 4_c_size_t, 4.0_c_double, 0.0_c_double, &
                        5.0_c_double, 10.0_c_double, out)
-  call check(st /= 0 .and. all(out == -1.0_c_double), "invalid area")
+  call check(st /= 0 .and. all(abs(out + 1.0_c_double) < 1e-12_c_double), "invalid area")
 contains
   subroutine check(cond, name)
     logical, intent(in) :: cond

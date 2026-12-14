@@ -1,22 +1,27 @@
 add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp src/frame_collector.cpp src/rules_engine.cpp)
+pump_target_warnings(pump_gateway)
 target_include_directories(pump_gateway PUBLIC include)
 target_link_libraries(pump_gateway PUBLIC pumpstation::hydro)
 
 add_executable(gateway_smoke_test tests/smoke.cpp)
+pump_target_warnings(gateway_smoke_test)
 target_link_libraries(gateway_smoke_test PRIVATE pump_gateway)
 add_test(NAME gateway_smoke COMMAND gateway_smoke_test)
 
 add_executable(hydro_model_test tests/hydro_model_test.cpp)
+pump_target_warnings(hydro_model_test)
 target_link_libraries(hydro_model_test PRIVATE pump_gateway)
 add_test(NAME hydro_model_cpp_test COMMAND hydro_model_test)
 
 target_sources(pump_gateway PRIVATE src/event_log.cpp)
 
 add_executable(event_log_test tests/event_log_test.cpp)
+pump_target_warnings(event_log_test)
 target_link_libraries(event_log_test PRIVATE pump_gateway)
 add_test(NAME event_log_test COMMAND event_log_test)
 
 add_executable(device_link_test tests/device_link_test.cpp)
+pump_target_warnings(device_link_test)
 target_link_libraries(device_link_test PRIVATE pumpstation::device)
 add_test(NAME device_link_test COMMAND device_link_test)
 
@@ -25,11 +30,12 @@ target_link_libraries(pump_gateway PRIVATE pumpstation::device)
 
 add_executable(frame_collector_test tests/frame_collector_test.cpp)
 target_link_libraries(frame_collector_test PRIVATE pump_gateway pumpstation::device)
-target_compile_options(frame_collector_test PRIVATE -Wall -Wextra)
+pump_target_warnings(frame_collector_test)
 add_test(NAME frame_collector_test COMMAND frame_collector_test)
 
 # Only public gateway headers visible: device include dirs are not propagated.
 add_executable(no_c_leak_test tests/no_c_leak_test.cpp)
+pump_target_warnings(no_c_leak_test)
 target_link_libraries(no_c_leak_test PRIVATE pump_gateway)
 add_test(NAME no_c_leak_test COMMAND no_c_leak_test)
 
@@ -38,36 +44,38 @@ add_test(NAME gateway_headers_no_c
           -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/no_c_include_check.cmake)
 
 add_executable(rules_engine_test tests/rules_engine_test.cpp)
+pump_target_warnings(rules_engine_test)
 target_link_libraries(rules_engine_test PRIVATE pump_gateway)
-target_compile_options(rules_engine_test PRIVATE -Wall -Wextra)
 add_test(NAME rules_engine_test COMMAND rules_engine_test)
 
 target_sources(pump_gateway PRIVATE src/pumpctl.cpp)
 add_executable(pumpctl src/pumpctl_main.cpp)
 target_link_libraries(pumpctl PRIVATE pump_gateway)
-target_compile_options(pumpctl PRIVATE -Wall -Wextra)
+pump_target_warnings(pumpctl)
 
 add_executable(pumpctl_test tests/pumpctl_test.cpp)
 target_link_libraries(pumpctl_test PRIVATE pump_gateway)
-target_compile_options(pumpctl_test PRIVATE -Wall -Wextra)
+pump_target_warnings(pumpctl_test)
 add_test(NAME pumpctl_test COMMAND pumpctl_test)
 
 # Multi-station device simulator (library + CLI). The C codec stays private.
 add_library(sim_station STATIC src/station_simulator.cpp)
+pump_target_warnings(sim_station)
 target_include_directories(sim_station PUBLIC include)
 target_link_libraries(sim_station PUBLIC pump_gateway PRIVATE pumpstation::device)
 
 add_executable(sim_station_cli src/sim_station_main.cpp)
+pump_target_warnings(sim_station_cli)
 target_link_libraries(sim_station_cli PRIVATE sim_station)
 
 add_executable(sim_determinism_test tests/sim_determinism_test.cpp)
 target_link_libraries(sim_determinism_test PRIVATE sim_station)
-target_compile_options(sim_determinism_test PRIVATE -Wall -Wextra)
+pump_target_warnings(sim_determinism_test)
 add_test(NAME sim_determinism_test COMMAND sim_determinism_test)
 
 add_executable(sim_scenarios_test tests/sim_scenarios_test.cpp)
 target_link_libraries(sim_scenarios_test PRIVATE sim_station pumpstation::device)
-target_compile_options(sim_scenarios_test PRIVATE -Wall -Wextra)
+pump_target_warnings(sim_scenarios_test)
 add_test(NAME sim_scenarios_test COMMAND sim_scenarios_test)
 
 add_test(NAME sim_cli_list_test COMMAND sim_station_cli --list)

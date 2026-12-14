@@ -1,0 +1,16 @@
+# Fails if a target was created without calling pump_target_warnings().
+# Usage: cmake -DDATA=<build>/pump_warnings_coverage_data.cmake -P this-file
+cmake_policy(SET CMP0057 NEW)
+include(${DATA})
+set(missing "")
+foreach(t IN LISTS PUMP_ALL_TARGETS)
+  if(NOT t IN_LIST PUMP_COVERED_TARGETS)
+    list(APPEND missing ${t})
+  endif()
+endforeach()
+if(NOT PUMP_ALL_TARGETS)
+  message(FATAL_ERROR "no targets recorded")
+endif()
+if(missing)
+  message(FATAL_ERROR "targets without pump_target_warnings(): ${missing}")
+endif()

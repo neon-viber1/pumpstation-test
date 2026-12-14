@@ -111,14 +111,14 @@ int main() {
     const auto& b = sim.bytes();
     for (std::size_t pos = 0; pos < b.size(); pos += 18) {  // 2 + 14 + 2 bytes
         std::uint8_t raw[18];
-        for (int i = 0; i < 18; ++i) raw[i] = static_cast<std::uint8_t>(b[pos + i]);
+        for (std::size_t i = 0; i < 18; ++i) raw[i] = static_cast<std::uint8_t>(b[pos + i]);
         frame_t f;
         CHECK(frame_decode(raw, 18, &f) == FRAME_OK);
         CHECK(f.function == 0x10 && f.payload_len == 14);
         ++count[f.address];
     }
     CHECK(b.size() % 18 == 0);
-    for (int a = 1; a <= 20; ++a) CHECK(count[a] == (a == 3 ? kSimSilentFrames : 20u));
+    for (std::size_t a = 1; a <= 20; ++a) CHECK(count[a] == (a == 3 ? kSimSilentFrames : 20u));
     CHECK(run(m, 2).state.test(Alarm::HighPressure));
     CHECK(!run(m, 1).state.any());
     return failures ? 1 : 0;
