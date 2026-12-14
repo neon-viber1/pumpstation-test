@@ -1,0 +1,17 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure, build, test
+        run: |
+          if [ ! -f CMakeLists.txt ]; then echo "no CMakeLists.txt yet; skipping"; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq gfortran ninja-build
+          cmake -S . -B build -G Ninja
+          cmake --build build
+          ctest --test-dir build --output-on-failure
