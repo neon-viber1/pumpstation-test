@@ -284,6 +284,27 @@ static void testForecastCooldownDisabledStation() {
     // Non-finite sample data is skipped, not thrown.
     e.setEnabled("fo", true);
     CHECK(e.onSample("s1", {0, std::nan(""), 0}, 30000) == 0);
+    // NaN flow from a "running" pump must not be read as a stopped pump.
+    CHECK(e.onSample("s1", {0, 3000, std::nan("")}, 40000) == 0);
+    CHECK(e.onSample("s1", {0, 3000, HUGE_VAL}, 41000) == 0);
+}
+
+static void testForecastBadSampleKeepsHistory() {
+    auto p = tmpLog("fc_hist.log");
+    auto log = EventLog::open(p);
+    Rule r = fc();
+    r.inflow_m3s = 0.01;  // configured inflow crosses; a NaN-derived estimate (0) would not
+    RulesEngine e(log, {r});
+    CHECK(e.onSample("s1", {0, std::nan(""), 0}, 1000) == 0);
+    CHECK(e.onSample("s1", {0, 3000, 0}, 2000) == 1);  // first valid sample: configured inflow
+    CHECK(persisted(p) == 1);
+    // NaN flow, fresh engine: skipped rather than treated as a stopped pump.
+    auto p2 = tmpLog("fc_nanflow.log");
+    auto log2 = EventLog::open(p2);
+    RulesEngine e2(log2, {r});
+    CHECK(e2.onSample("s1", {0, 3000, std::nan("")}, 1000) == 0);
+    CHECK(persisted(p2) == 0);
+    CHECK(e2.onSample("s1", {0, 3000, 0}, 2000) == 1);
 }
 
 static void testForecastConfig() {
@@ -329,6 +350,7 @@ int main() {
     testForecastLowAndBeyond();
     testForecastEstimatesInflow();
     testForecastCooldownDisabledStation();
+    testForecastBadSampleKeepsHistory();
     testForecastConfig();
     if (failures) return 1;
     std::cout << "rules_engine_test: all passed\n";

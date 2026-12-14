@@ -94,6 +94,7 @@ static double estimateInflow(const Rule& r, const std::optional<double>& prev_le
 bool RulesEngine::forecast(std::size_t idx, const std::string& station, const StationSample& s,
                            std::int64_t now_ms) {
     const Rule& r = rules_[idx];
+    if (!std::isfinite(s.level_mm) || !std::isfinite(s.flow_lpm)) return false;
     const double level = s.level_mm / 1000.0;
     const double outflow = s.flow_lpm > 0 ? s.flow_lpm / 60000.0 : 0.0;
     const bool has_high = !std::isnan(r.high_limit_m), has_low = !std::isnan(r.low_limit_m);
@@ -171,8 +172,10 @@ int RulesEngine::onSample(const std::string& station, const StationSample& s,
                 break;
         }
     }
-    last_sample_[station] = {now_ms, s.level_mm / 1000.0,
-                             s.flow_lpm > 0 ? s.flow_lpm / 60000.0 : 0.0};
+    // Samples with non-finite data must not become the estimation baseline.
+    if (std::isfinite(s.level_mm) && std::isfinite(s.flow_lpm))
+        last_sample_[station] = {now_ms, s.level_mm / 1000.0,
+                                 s.flow_lpm > 0 ? s.flow_lpm / 60000.0 : 0.0};
     return n;
 }
 

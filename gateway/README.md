@@ -42,7 +42,7 @@ to metres; the pump state comes from `StationSample::flow_lpm` (0 = stopped,
 zero outflow; otherwise `flow_lpm/60000` m3/s, held constant). Inflow is an
 estimate: the level change since the previous sample of the station plus the
 outflow, clamped to >= 0, or the configured `inflow_m3s` for the first sample.
-Samples with non-finite data are skipped. Config keys: `horizon_steps`,
+Samples with a non-finite level or flow are skipped and are not used as the previous sample for the inflow estimate. Config keys: `horizon_steps`,
 `step_s`, `tank_area_m2`, `tank_height_m`, `high_limit`, `low_limit`,
 `inflow_m3s`.
 
