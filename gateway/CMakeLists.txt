@@ -51,3 +51,33 @@ add_executable(pumpctl_test tests/pumpctl_test.cpp)
 target_link_libraries(pumpctl_test PRIVATE pump_gateway)
 target_compile_options(pumpctl_test PRIVATE -Wall -Wextra)
 add_test(NAME pumpctl_test COMMAND pumpctl_test)
+
+# Multi-station device simulator (library + CLI). The C codec stays private.
+add_library(sim_station STATIC src/station_simulator.cpp)
+target_include_directories(sim_station PUBLIC include)
+target_link_libraries(sim_station PUBLIC pump_gateway PRIVATE pumpstation::device)
+
+add_executable(sim_station_cli src/sim_station_main.cpp)
+target_link_libraries(sim_station_cli PRIVATE sim_station)
+
+add_executable(sim_determinism_test tests/sim_determinism_test.cpp)
+target_link_libraries(sim_determinism_test PRIVATE sim_station)
+target_compile_options(sim_determinism_test PRIVATE -Wall -Wextra)
+add_test(NAME sim_determinism_test COMMAND sim_determinism_test)
+
+add_executable(sim_scenarios_test tests/sim_scenarios_test.cpp)
+target_link_libraries(sim_scenarios_test PRIVATE sim_station pumpstation::device)
+target_compile_options(sim_scenarios_test PRIVATE -Wall -Wextra)
+add_test(NAME sim_scenarios_test COMMAND sim_scenarios_test)
+
+add_test(NAME sim_cli_list_test COMMAND sim_station_cli --list)
+set_tests_properties(sim_cli_list_test PROPERTIES PASS_REGULAR_EXPRESSION
+  "normal\nhigh_pressure\nfalling_level\nsilent")
+add_test(NAME sim_cli_unknown_scenario_test COMMAND sim_station_cli --scenario bogus)
+set_tests_properties(sim_cli_unknown_scenario_test PROPERTIES WILL_FAIL TRUE)
+add_test(NAME sim_cli_stations_range_test COMMAND sim_station_cli --stations 21)
+set_tests_properties(sim_cli_stations_range_test PROPERTIES WILL_FAIL TRUE)
+add_test(NAME sim_cli_determinism_test
+  COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:sim_station_cli>
+          -DWORK=${CMAKE_CURRENT_BINARY_DIR}
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_cli_determinism.cmake)
