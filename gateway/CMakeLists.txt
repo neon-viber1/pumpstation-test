@@ -1,4 +1,4 @@
-add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp)
+add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp src/rules_engine.cpp)
 target_include_directories(pump_gateway PUBLIC include)
 target_link_libraries(pump_gateway PUBLIC pumpstation::hydro)
 
@@ -19,3 +19,8 @@ add_test(NAME event_log_test COMMAND event_log_test)
 add_executable(device_link_test tests/device_link_test.cpp)
 target_link_libraries(device_link_test PRIVATE pumpstation::device)
 add_test(NAME device_link_test COMMAND device_link_test)
+
+add_executable(rules_engine_test tests/rules_engine_test.cpp)
+target_link_libraries(rules_engine_test PRIVATE pump_gateway)
+target_compile_options(rules_engine_test PRIVATE -Wall -Wextra)
+add_test(NAME rules_engine_test COMMAND rules_engine_test)
