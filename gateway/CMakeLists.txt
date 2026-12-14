@@ -9,3 +9,9 @@ add_test(NAME gateway_smoke COMMAND gateway_smoke_test)
 add_executable(hydro_model_test tests/hydro_model_test.cpp)
 target_link_libraries(hydro_model_test PRIVATE pump_gateway)
 add_test(NAME hydro_model_cpp_test COMMAND hydro_model_test)
+
+target_sources(pump_gateway PRIVATE src/event_log.cpp)
+
+add_executable(event_log_test tests/event_log_test.cpp)
+target_link_libraries(event_log_test PRIVATE pump_gateway)
+add_test(NAME event_log_test COMMAND event_log_test)
