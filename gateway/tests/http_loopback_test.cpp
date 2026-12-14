@@ -150,6 +150,15 @@ int main() {
             loop2.join();
         }
     }
+    // stop() issued before run() starts must not be lost (run() would hang, join() with it).
+    if (rc == 0) {
+        HttpServer s3(src, 0);
+        if (s3.listen()) {
+            s3.stop();
+            std::thread loop3([&] { s3.run(); });
+            loop3.join();
+        }
+    }
     fs::remove_all(dir);
     if (rc == 0 && failures) {
         std::cerr << failures << " check(s) failed\n";

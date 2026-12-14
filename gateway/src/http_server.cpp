@@ -37,6 +37,7 @@ bool HttpServer::listen() {
         listen_fd_ = -1;
         return false;
     };
+    stop_.store(false);  // cleared here, not in run(), so an early stop() is not lost
     listen_fd_ = ::socket(AF_INET, SOCK_STREAM, 0);
     if (listen_fd_ < 0) return fail("socket");
     int one = 1;
@@ -169,7 +170,6 @@ void HttpServer::runOnce(int timeout_ms) {
 }
 
 void HttpServer::run() {
-    stop_.store(false);
     while (!stop_.load()) runOnce(200);
 }
 
