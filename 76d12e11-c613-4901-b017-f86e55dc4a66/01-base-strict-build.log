@@ -1,0 +1,92 @@
+[  2%] Building C object device/CMakeFiles/pump_alarm.dir/src/alarm.c.o
+[  4%] Linking C static library libpump_alarm.a
+[  4%] Built target pump_alarm
+[  6%] Building C object device/CMakeFiles/pump_telemetry.dir/src/telemetry.c.o
+[  8%] Linking C static library libpump_telemetry.a
+[  8%] Built target pump_telemetry
+[ 10%] Building C object device/CMakeFiles/pump_device.dir/src/device.c.o
+[ 12%] Building C object device/CMakeFiles/pump_device.dir/src/crc16.c.o
+[ 14%] Building C object device/CMakeFiles/pump_device.dir/src/frame.c.o
+[ 16%] Linking C static library libpump_device.a
+[ 16%] Built target pump_device
+[ 18%] Building C object device/CMakeFiles/device_smoke_test.dir/tests/smoke.c.o
+[ 20%] Linking C executable device_smoke_test
+[ 20%] Built target device_smoke_test
+[ 22%] Building C object device/CMakeFiles/device_crc16_test.dir/tests/test_crc16.c.o
+[ 24%] Linking C executable device_crc16_test
+[ 24%] Built target device_crc16_test
+[ 26%] Building CXX object device/CMakeFiles/device_crc16_cpp_check.dir/tests/crc16_cpp_check.cpp.o
+[ 28%] Linking CXX executable device_crc16_cpp_check
+[ 28%] Built target device_crc16_cpp_check
+[ 30%] Building C object device/CMakeFiles/telemetry_test.dir/tests/telemetry_test.c.o
+[ 32%] Linking C executable telemetry_test
+[ 32%] Built target telemetry_test
+[ 34%] Building C object device/CMakeFiles/device_frame_test.dir/tests/frame_test.c.o
+[ 36%] Linking C executable device_frame_test
+[ 36%] Built target device_frame_test
+[ 38%] Building C object device/CMakeFiles/alarm_test.dir/tests/alarm_test.c.o
+[ 40%] Linking C executable alarm_test
+[ 40%] Built target alarm_test
+[ 42%] Building C object device/CMakeFiles/pump_device_c_test.dir/tests/pump_device_c_test.c.o
+[ 44%] Linking C executable pump_device_c_test
+[ 44%] Built target pump_device_c_test
+[ 46%] Building CXX object device/CMakeFiles/pump_device_cpp_header_test.dir/tests/pump_device_cpp_header_test.cpp.o
+[ 48%] Linking CXX executable pump_device_cpp_header_test
+[ 48%] Built target pump_device_cpp_header_test
+[ 50%] Building Fortran object hydro/CMakeFiles/hydro.dir/src/pump_curves.f90.o
+[ 52%] Building Fortran object hydro/CMakeFiles/hydro.dir/src/reservoir.f90.o
+[ 54%] Linking Fortran static library libhydro.a
+[ 54%] Built target hydro
+[ 56%] Building Fortran object hydro/CMakeFiles/hydro_test_fortran.dir/tests/test_pump_curves.f90.o
+/tmp/base/hydro/tests/test_pump_curves.f90:11:13:
+
+   11 |   call check(pump_efficiency(8.0_c_double, 4.0_c_double, 0.8_c_double) == 0.0_c_double, "eta at 2*bep")
+      |             1
+Warning: Equality comparison for REAL(8) at (1) [-Wcompare-reals]
+/tmp/base/hydro/tests/test_pump_curves.f90:12:13:
+
+   12 |   call check(pump_efficiency(12.0_c_double, 4.0_c_double, 0.8_c_double) == 0.0_c_double, "eta clamped")
+      |             1
+Warning: Equality comparison for REAL(8) at (1) [-Wcompare-reals]
+[ 58%] Linking Fortran executable hydro_test_fortran
+[ 58%] Built target hydro_test_fortran
+[ 60%] Building C object hydro/CMakeFiles/hydro_test_c.dir/tests/test_hydro.c.o
+[ 62%] Linking C executable hydro_test_c
+[ 62%] Built target hydro_test_c
+[ 64%] Building Fortran object hydro/CMakeFiles/hydro_test_reservoir_fortran.dir/tests/test_reservoir.f90.o
+/tmp/base/hydro/tests/test_reservoir.f90:30:31:
+
+   30 |   call check(st == 0 .and. all(out(1:4) == 0.0_c_double), "empty clamp")
+      |                               1
+Warning: Equality comparison for REAL(8) at (1) [-Wcompare-reals]
+/tmp/base/hydro/tests/test_reservoir.f90:41:31:
+
+   41 |   call check(st /= 0 .and. all(out == -1.0_c_double), "invalid area")
+      |                               1
+Warning: Equality comparison for REAL(8) at (1) [-Wcompare-reals]
+[ 66%] Linking Fortran executable hydro_test_reservoir_fortran
+[ 66%] Built target hydro_test_reservoir_fortran
+[ 68%] Building C object hydro/CMakeFiles/hydro_test_reservoir_c.dir/tests/test_reservoir.c.o
+[ 70%] Linking C executable hydro_test_reservoir_c
+[ 70%] Built target hydro_test_reservoir_c
+[ 72%] Building CXX object gateway/CMakeFiles/pump_gateway.dir/src/gateway.cpp.o
+[ 74%] Building CXX object gateway/CMakeFiles/pump_gateway.dir/src/hydro_model.cpp.o
+[ 76%] Building CXX object gateway/CMakeFiles/pump_gateway.dir/src/rules_engine.cpp.o
+[ 78%] Building CXX object gateway/CMakeFiles/pump_gateway.dir/src/event_log.cpp.o
+[ 80%] Linking CXX static library libpump_gateway.a
+[ 80%] Built target pump_gateway
+[ 82%] Building CXX object gateway/CMakeFiles/gateway_smoke_test.dir/tests/smoke.cpp.o
+[ 84%] Linking CXX executable gateway_smoke_test
+[ 84%] Built target gateway_smoke_test
+[ 86%] Building CXX object gateway/CMakeFiles/hydro_model_test.dir/tests/hydro_model_test.cpp.o
+[ 88%] Linking CXX executable hydro_model_test
+[ 88%] Built target hydro_model_test
+[ 90%] Building CXX object gateway/CMakeFiles/event_log_test.dir/tests/event_log_test.cpp.o
+[ 92%] Linking CXX executable event_log_test
+[ 92%] Built target event_log_test
+[ 94%] Building CXX object gateway/CMakeFiles/device_link_test.dir/tests/device_link_test.cpp.o
+[ 96%] Linking CXX executable device_link_test
+[ 96%] Built target device_link_test
+[ 98%] Building CXX object gateway/CMakeFiles/rules_engine_test.dir/tests/rules_engine_test.cpp.o
+[100%] Linking CXX executable rules_engine_test
+[100%] Built target rules_engine_test
