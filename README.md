@@ -3,7 +3,7 @@ ZOrg e2e test: pump station telemetry (C11 + C++20 + Fortran 2008)
 
 ## Build and test
 
-Requirements: CMake 3.25 or newer and a C11/C++20 compiler (gcc or clang).
+Requirements: CMake 3.25 or newer and a C11/C++20 compiler (gcc or clang) and a Fortran compiler (e.g. gfortran).
 
 ```sh
 cmake -S . -B build
@@ -15,6 +15,6 @@ Layout:
 
 - `device/` – device side (C11)
 - `gateway/` – station gateway (C++20)
-- `hydro/` – reserved for the Fortran 2008 model
+- `hydro/` – hydraulic model (Fortran 2008, ISO_C_BINDING, C header `hydro.h`)
 - `tests/` – cross-module tests
 - `docs/` – documentation
