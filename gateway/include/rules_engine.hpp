@@ -1,7 +1,9 @@
 #ifndef PUMP_RULES_ENGINE_HPP
 #define PUMP_RULES_ENGINE_HPP
 
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <filesystem>
 #include <istream>
 #include <map>
@@ -17,7 +19,8 @@ enum class RuleKind {
     PressureAbove,  // pressure_kpa > threshold for `samples` consecutive samples
     LevelBelow,     // level_mm < threshold
     CommsLost,      // no sample for more than timeout_ms (checked by tick())
-    AlarmEdge       // raised device alarm edge intersecting alarm_mask
+    AlarmEdge,      // raised device alarm edge intersecting alarm_mask
+    ForecastOverflow  // HydroModel level forecast reaches high_limit_m / low_limit_m
 };
 
 struct Rule {
@@ -30,11 +33,22 @@ struct Rule {
     std::uint32_t alarm_mask = 0;
     std::int64_t cooldown_ms = 0;
     std::string station;  // empty = any station
+
+    // forecast_overflow (levels in metres, times in seconds). Required:
+    // horizon_steps, step_s, tank_area_m2, tank_height_m and at least one limit.
+    std::size_t horizon_steps = 0;
+    double step_s = 0;
+    double tank_area_m2 = 0;
+    double tank_height_m = 0;
+    double high_limit_m = std::numeric_limits<double>::quiet_NaN();  // NaN = unused
+    double low_limit_m = std::numeric_limits<double>::quiet_NaN();   // NaN = unused
+    double inflow_m3s = 0;  // used until two samples allow an estimate
 };
 
 struct StationSample {
     double pressure_kpa = 0;
     double level_mm = 0;
+    double flow_lpm = 0;  // pump outflow; 0 = pump stopped
 };
 
 // Evaluates rules and appends matching events to the EventLog (no in-memory
@@ -67,9 +81,16 @@ private:
         bool fired = false;
         std::int64_t last_fired_ms = 0;
     };
+    struct Last {
+        std::int64_t t_ms = 0;
+        double level_m = 0;
+        double outflow_m3s = 0;
+    };
     using Key = std::pair<std::size_t, std::string>;
 
     bool applies(const Rule& r, const std::string& station) const;
+    bool forecast(std::size_t idx, const std::string& station, const StationSample& s,
+                  std::int64_t now_ms);
     bool fire(std::size_t idx, const std::string& station, const std::string& message,
               std::int64_t now_ms);
 
@@ -77,6 +98,7 @@ private:
     std::vector<Rule> rules_;
     std::map<Key, State> state_;
     std::map<std::string, std::int64_t> last_seen_;
+    std::map<std::string, Last> last_sample_;
 };
 
 }  // namespace pump

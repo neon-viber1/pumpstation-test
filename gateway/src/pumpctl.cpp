@@ -23,6 +23,7 @@ const char* kindText(RuleKind k) {
         case RuleKind::LevelBelow: return "level_below";
         case RuleKind::CommsLost: return "comms_lost";
         case RuleKind::AlarmEdge: return "alarm_edge";
+        case RuleKind::ForecastOverflow: return "forecast_overflow";
     }
     return "unknown";
 }

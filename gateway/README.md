@@ -50,7 +50,21 @@ Rule kinds: `pressure_above` (pressure > `threshold` for `samples` consecutive
 samples), `level_below` (level < `threshold`), `comms_lost` (no sample for more
 than `timeout_ms`; only stations that have sent a frame are monitored, checked
 in `tick`) and `alarm_edge` (raised edge intersecting `alarm_mask`; cleared
-edges are ignored).
+edges are ignored) and `forecast_overflow` (see below).
+
+`forecast_overflow` runs `HydroModel::forecastLevels` for `horizon_steps` steps
+of `step_s` seconds from the latest sample and fires when the predicted level
+reaches `high_limit` or falls to `low_limit` (metres; at least one is
+required, both within `[0, tank_height_m]`). Event type `forecast_overflow`,
+message `... predicted high|low level limit in <t> s (step <k>)`; a level
+already past a limit reports `0.0 s (step 0)`. Sample `level_mm` is converted
+to metres; the pump state comes from `StationSample::flow_lpm` (0 = stopped,
+zero outflow; otherwise `flow_lpm/60000` m3/s, held constant). Inflow is an
+estimate: the level change since the previous sample of the station plus the
+outflow, clamped to >= 0, or the configured `inflow_m3s` for the first sample.
+Samples with a non-finite level or flow are skipped and are not used as the previous sample for the inflow estimate. Config keys: `horizon_steps`,
+`step_s`, `tank_area_m2`, `tank_height_m`, `high_limit`, `low_limit`,
+`inflow_m3s`.
 
 Cooldown: per rule and station, a match fires only if no event of that rule and
 station was written within the last `cooldown_ms`. Suppressed matches do not
