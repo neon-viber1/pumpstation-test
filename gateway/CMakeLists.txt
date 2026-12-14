@@ -15,3 +15,7 @@ target_sources(pump_gateway PRIVATE src/event_log.cpp)
 add_executable(event_log_test tests/event_log_test.cpp)
 target_link_libraries(event_log_test PRIVATE pump_gateway)
 add_test(NAME event_log_test COMMAND event_log_test)
+
+add_executable(device_link_test tests/device_link_test.cpp)
+target_link_libraries(device_link_test PRIVATE pumpstation::device)
+add_test(NAME device_link_test COMMAND device_link_test)

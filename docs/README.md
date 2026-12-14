@@ -22,3 +22,17 @@ low byte first. Supported functions are 0x03, 0x06 and 0x10. `frame_encode`
 returns the frame length or a negative error; `frame_decode` returns 0 or a
 negative error. Decode checks length, then CRC, then function, so a corrupted
 function byte reports a CRC error.
+
+## Device C ABI (`pump_device.h`)
+
+Link with `target_link_libraries(<target> PRIVATE pumpstation::device)`. Version macros: `PUMP_DEVICE_VERSION_MAJOR/MINOR/PATCH` and `PUMP_DEVICE_VERSION` (`MAJOR*10000 + MINOR*100 + PATCH`). The library never allocates; the caller provides the `pump_device_t` object and the sample storage.
+
+- `pump_device_init(dev, cfg)`: 0 or a negative `PUMP_DEVICE_ERR_*`.
+- `pump_device_feed_bytes(dev, data, len)`: streams bytes in, returns the number of sample frames accepted. Garbage and bad CRCs only resynchronise.
+- `pump_device_next_sample(dev, out)`: pops the oldest sample (1 popped, 0 empty).
+- `pump_device_alarm_state(dev)`: bitmask of `PUMP_DEVICE_ALARM_*`.
+- `pump_device_encode_report(dev, out, cap)`: builds the reply frame for the latest sample, returns its length (21).
+
+Sample frame (to the device): address, function `0x10`, 14-byte payload, CRC. Payload, big-endian: `timestamp_s` (u32), `flow_lpm`, `pressure_kpa`, `level_mm`, `motor_current_ma`, `flags` (u16 each). Frames for another address, or with another function, are consumed and ignored.
+
+Report frame (from the device): address, function `0x03`, 17-byte payload, CRC. Payload: byte count (16), the 14-byte sample above, alarm mask (u16 big-endian).

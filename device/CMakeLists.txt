@@ -1,5 +1,8 @@
 add_library(pump_device STATIC src/device.c src/crc16.c src/frame.c)
-target_include_directories(pump_device PUBLIC include)
+target_include_directories(pump_device PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_link_libraries(pump_device PUBLIC pump_telemetry pump_alarm)
+add_library(pumpstation::device ALIAS pump_device)
 
 add_executable(device_smoke_test tests/smoke.c)
 target_link_libraries(device_smoke_test PRIVATE pump_device)
@@ -30,3 +33,23 @@ target_include_directories(pump_alarm PUBLIC include)
 add_executable(alarm_test tests/alarm_test.c)
 target_link_libraries(alarm_test PRIVATE pump_alarm)
 add_test(NAME alarm_test COMMAND alarm_test)
+
+# Public ABI tests.
+add_executable(pump_device_c_test tests/pump_device_c_test.c)
+target_link_libraries(pump_device_c_test PRIVATE pumpstation::device)
+set_target_properties(pump_device_c_test PROPERTIES C_STANDARD 11
+  C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+target_compile_options(pump_device_c_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME pump_device_c_test COMMAND pump_device_c_test)
+
+add_executable(pump_device_cpp_header_test tests/pump_device_cpp_header_test.cpp)
+target_link_libraries(pump_device_cpp_header_test PRIVATE pumpstation::device)
+set_target_properties(pump_device_cpp_header_test PROPERTIES CXX_STANDARD 20
+  CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+target_compile_options(pump_device_cpp_header_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME pump_device_cpp_header_test COMMAND pump_device_cpp_header_test)
+
+# No heap in the device sources.
+add_test(NAME device_no_heap
+  COMMAND ${CMAKE_COMMAND} -DDEVICE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/no_heap_check.cmake)
