@@ -23,3 +23,10 @@ add_test(NAME telemetry_test COMMAND telemetry_test)
 add_executable(device_frame_test tests/frame_test.c)
 target_link_libraries(device_frame_test PRIVATE pump_device)
 add_test(NAME device_frame COMMAND device_frame_test)
+
+add_library(pump_alarm STATIC src/alarm.c)
+target_include_directories(pump_alarm PUBLIC include)
+
+add_executable(alarm_test tests/alarm_test.c)
+target_link_libraries(alarm_test PRIVATE pump_alarm)
+add_test(NAME alarm_test COMMAND alarm_test)

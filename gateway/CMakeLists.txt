@@ -1,9 +1,14 @@
-add_library(pump_gateway STATIC src/gateway.cpp)
+add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp)
 target_include_directories(pump_gateway PUBLIC include)
+target_link_libraries(pump_gateway PUBLIC pumpstation::hydro)
 
 add_executable(gateway_smoke_test tests/smoke.cpp)
 target_link_libraries(gateway_smoke_test PRIVATE pump_gateway)
 add_test(NAME gateway_smoke COMMAND gateway_smoke_test)
+
+add_executable(hydro_model_test tests/hydro_model_test.cpp)
+target_link_libraries(hydro_model_test PRIVATE pump_gateway)
+add_test(NAME hydro_model_cpp_test COMMAND hydro_model_test)
 
 target_sources(pump_gateway PRIVATE src/event_log.cpp)
 
