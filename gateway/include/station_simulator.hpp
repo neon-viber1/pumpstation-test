@@ -13,9 +13,11 @@
 
 namespace pump {
 
-enum class Scenario { Normal, HighPressure, FallingLevel, Silent };
+enum class Scenario { Normal, HighPressure, FallingLevel, Silent, RisingLevel };
 
-// Names accepted by scenarioFromName: normal, high_pressure, falling_level, silent.
+// Names accepted by scenarioFromName: normal, high_pressure, falling_level, silent,
+// rising_level (level climbs monotonically from kSimStartLevelMm, ending at
+// about 2 to 2.25 times kSimStartLevelMm after `ticks` ticks).
 std::span<const std::string_view> scenarioNames();
 std::optional<Scenario> scenarioFromName(std::string_view name);
 std::string_view scenarioName(Scenario s);

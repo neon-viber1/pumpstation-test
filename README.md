@@ -39,6 +39,8 @@ ctest --preset asan-ubsan
 
 The full suite passes under `address+undefined` with gcc and with clang; the sanitizers found no defects in the existing code, so no source fixes or regression tests were needed. Leak detection (LeakSanitizer) needs ptrace support and may not work in some containers.
 
+See [docs/runbook.md](docs/runbook.md) for the full runbook (toolchain, options, demo, architecture).
+
 Layout:
 
 - `device/` – device side (C11); `pump_crc16.h` provides `crc16_modbus` (CRC-16/Modbus); `pump_frame.h` provides `frame_encode`/`frame_decode`; `pump_device.h` is the public C ABI (static library `pump_device`, CMake target `pumpstation::device`)

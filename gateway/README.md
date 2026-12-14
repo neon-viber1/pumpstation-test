@@ -146,7 +146,9 @@ can be passed straight to `FrameCollector`.
 Scenarios, selectable by name with `scenarioFromName` (list: `scenarioNames()`):
 `normal`, `high_pressure` (pressure rises to 700..749 kPa from the middle of the
 run), `falling_level` (level falls monotonically from about 2000 mm to 0) and
-`silent` (two frames, then nothing, so `comms_lost` can fire). `SimConfig`
+`silent` (two frames, then nothing, so `comms_lost` can fire) and `rising_level`
+(level rises monotonically from about 2000 mm to about twice that over the run,
+so a `forecast_overflow` rule can fire). `SimConfig`
 sets a default scenario plus per-station overrides, the seed, the tick count and
 the interval between ticks. Frames are ordered tick by tick, then by address.
 
@@ -157,3 +159,21 @@ interval give identical bytes, independent of read chunk size and across
 CLI: `sim_station_cli [--list] [--scenario <name>] [--seed <n>] [--stations <1..20>]
 [--ticks <n>] [--hex]` writes raw bytes (or hex) to stdout; `--list` prints the
 scenario names. Bad arguments print a message to stderr and exit with status 2.
+
+## End-to-end demo
+
+`gateway/include/demo_pipeline.hpp` defines a scripted four-station scenario
+(station 1 `normal`, 2 `high_pressure`, 3 `rising_level`, 4 `silent`; seed 2024,
+10 ticks, one second apart) and `runDemoPipeline`, which runs simulator ->
+`FrameCollector` (one per station) -> `RulesEngine` -> `EventLog`. Samples are
+replayed in timestamp order with `now_ms = timestamp_s * 1000` and the engine is
+ticked after each timestamp, so no wall clock is used. The rules
+(`demoRulesConfig()`) are `pressure_above` (> 650 kPa, 2 samples), `comms_lost`
+(3000 ms) and `forecast_overflow` (high limit 4 m). The log ends up with exactly
+three events: `forecast_overflow` for station 3, `comms_lost` for station 4 and
+`pressure_above` for station 2; station 1 has none.
+
+`pump_demo --log <new file>` runs the scenario and prints the events (it refuses
+to reuse an existing file). The CTest tests `e2e_pipeline`,
+`e2e_pipeline_http_handler` and `e2e_pipeline_http_loopback` check the log, the
+`pumpctl events` handler and the HTTP `/events` JSON against each other.

@@ -103,3 +103,26 @@ add_test(NAME sim_cli_determinism_test
   COMMAND ${CMAKE_COMMAND} -DCLI=$<TARGET_FILE:sim_station_cli>
           -DWORK=${CMAKE_CURRENT_BINARY_DIR}
           -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_cli_determinism.cmake)
+
+# End-to-end demo: simulator -> FrameCollector -> RulesEngine -> EventLog.
+target_sources(sim_station PRIVATE src/demo_pipeline.cpp)
+
+add_executable(pump_demo src/pump_demo_main.cpp)
+pump_target_warnings(pump_demo)
+target_link_libraries(pump_demo PRIVATE sim_station)
+
+# End-to-end tests over the scripted four-station scenario. e2e_pipeline needs
+# no network and never skips; the socket part is separate and may skip (77).
+add_executable(e2e_pipeline_test tests/e2e_pipeline_test.cpp)
+target_link_libraries(e2e_pipeline_test PRIVATE sim_station)
+pump_target_warnings(e2e_pipeline_test)
+add_test(NAME e2e_pipeline COMMAND e2e_pipeline_test)
+set_tests_properties(e2e_pipeline PROPERTIES TIMEOUT 30)
+
+add_executable(e2e_http_test tests/e2e_http_test.cpp)
+target_link_libraries(e2e_http_test PRIVATE sim_station Threads::Threads)
+pump_target_warnings(e2e_http_test)
+add_test(NAME e2e_pipeline_http_handler COMMAND e2e_http_test handler)
+add_test(NAME e2e_pipeline_http_loopback COMMAND e2e_http_test loopback)
+set_tests_properties(e2e_pipeline_http_handler PROPERTIES TIMEOUT 30)
+set_tests_properties(e2e_pipeline_http_loopback PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)

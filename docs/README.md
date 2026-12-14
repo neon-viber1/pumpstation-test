@@ -47,4 +47,6 @@ The gateway `RulesEngine` turns samples, alarm edges and comms loss into events 
 
 ## Station simulator
 
-`pump::StationSimulator` (`gateway/include/station_simulator.hpp`) is a deterministic `ByteTransport` that emits sample frames for up to 20 stations in the scenarios `normal`, `high_pressure`, `falling_level` and `silent`; see `gateway/README.md`.
+`pump::StationSimulator` (`gateway/include/station_simulator.hpp`) is a deterministic `ByteTransport` that emits sample frames for up to 20 stations in the scenarios `normal`, `high_pressure`, `falling_level`, `silent` and `rising_level`; see `gateway/README.md`.
+
+See [runbook.md](runbook.md) for building, running the demo and the architecture overview.
