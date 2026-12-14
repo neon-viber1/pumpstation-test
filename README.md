@@ -13,7 +13,7 @@ ctest --test-dir build --output-on-failure
 
 Layout:
 
-- `device/` – device side (C11)
+- `device/` – device side (C11); `pump_crc16.h` provides `crc16_modbus` (CRC-16/Modbus)
 - `gateway/` – station gateway (C++20)
 - `hydro/` – reserved for the Fortran 2008 model
 - `tests/` – cross-module tests
