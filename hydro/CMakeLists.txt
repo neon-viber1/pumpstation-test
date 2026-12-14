@@ -1,5 +1,6 @@
 add_library(hydro STATIC src/pump_curves.f90 src/reservoir.f90)
 target_include_directories(hydro PUBLIC include)
+add_library(pumpstation::hydro ALIAS hydro)
 set_target_properties(hydro PROPERTIES
   Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/modules)
 if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")

@@ -12,5 +12,5 @@ include(CTest)
 enable_testing()
 
 add_subdirectory(device)
-add_subdirectory(gateway)
 add_subdirectory(hydro)
+add_subdirectory(gateway)
