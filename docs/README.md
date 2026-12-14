@@ -37,4 +37,8 @@ Sample frame (to the device): address, function `0x10`, 14-byte payload, CRC. Pa
 
 Report frame (from the device): address, function `0x03`, 17-byte payload, CRC. Payload: byte count (16), the 14-byte sample above, alarm mask (u16 big-endian).
 
+## Gateway frame collector
+
+`gateway/include/frame_collector.hpp` provides `pump::FrameCollector`, which reads a `ByteTransport`, decodes sample frames through the C device library and queues samples and alarm edges using C++ types only (see `gateway/README.md`).
+
 The gateway `RulesEngine` turns samples, alarm edges and comms loss into events written through the `EventLog`; see `gateway/README.md`.
