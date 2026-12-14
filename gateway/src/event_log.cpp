@@ -1,6 +1,7 @@
 #include "event_log.hpp"
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <array>
@@ -215,20 +216,35 @@ std::uint64_t EventLog::append(std::string_view station_id, std::string_view typ
 
 std::uint64_t EventLog::append(std::int64_t timestamp_ms, std::string_view station_id,
                                std::string_view type, std::string_view message) {
-    if (fd_ < 0) throw std::logic_error("EventLog moved-from");
+    if (fd_ < 0) throw std::logic_error("EventLog has no open file (moved-from or failed)");
     const std::string line = format_line(next_seq_, timestamp_ms, station_id, type, message);
+    // Remember where this record starts so a partial write can be rolled back.
+    struct stat st {};
+    if (::fstat(fd_, &st) != 0)
+        throw std::system_error(errno, std::generic_category(), "stat event log");
+    const off_t start = st.st_size;
     std::size_t off = 0;
     while (off < line.size()) {
         ssize_t w = ::write(fd_, line.data() + off, line.size() - off);
         if (w < 0) {
             if (errno == EINTR) continue;
-            throw std::system_error(errno, std::generic_category(), "write event log");
+            const int err = errno;
+            // Remove the partial line so the next append cannot land after torn bytes.
+            // If that is impossible, close the handle rather than risk mid-file corruption.
+            if (off > 0 && ::ftruncate(fd_, start) != 0) {
+                ::close(fd_);
+                fd_ = -1;
+            }
+            throw std::system_error(err, std::generic_category(), "write event log");
         }
         off += static_cast<std::size_t>(w);
     }
+    // The record is in the file now, so its sequence number is consumed even if
+    // the fsync below fails; a retry must not reuse it.
+    const std::uint64_t seq = next_seq_++;
     if (options_.fsync_on_append && ::fsync(fd_) != 0)
         throw std::system_error(errno, std::generic_category(), "fsync event log");
-    return next_seq_++;
+    return seq;
 }
 
 }  // namespace pump

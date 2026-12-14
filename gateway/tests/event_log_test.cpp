@@ -1,6 +1,9 @@
 #include "event_log.hpp"
 
+#include <sys/resource.h>
 #include <unistd.h>
+
+#include <csignal>
 
 #include <fstream>
 #include <iostream>
@@ -172,6 +175,38 @@ int main() {
         auto log = EventLog::open(p, EventLogOptions{true});
         CHECK(log.append("s", "t", "durable") == 1);
         CHECK(EventLog::read(p).records.size() == 1);
+    }
+
+    {  // partial write failure (file size limit) is rolled back; later appends stay valid
+        auto p = fresh();
+        auto log = EventLog::open(p);
+        log.append(1, "s", "t", "a");
+        log.append(2, "s", "t", "b");
+        const auto size = fs::file_size(p);
+        std::signal(SIGXFSZ, SIG_IGN);
+        rlimit old{};
+        getrlimit(RLIMIT_FSIZE, &old);
+        rlimit lim = old;
+        lim.rlim_cur = size + 10;
+        setrlimit(RLIMIT_FSIZE, &lim);
+        bool threw = false;
+        try { log.append(3, "s", "t", "this line does not fit"); } catch (const std::system_error&) { threw = true; }
+        setrlimit(RLIMIT_FSIZE, &old);
+        CHECK(threw);
+        CHECK(fs::file_size(p) == size);
+        CHECK(log.next_sequence() == 3);
+        CHECK(log.append(4, "s", "t", "c") == 3);
+        auto r = EventLog::read(p);
+        CHECK(r.clean_end && r.records.size() == 3 && r.records[2].message == "c");
+        CHECK(EventLog::open(p).next_sequence() == 4);
+    }
+    {  // fsync failure after a complete write must not reuse the sequence number
+        EventLog log = EventLog::open("/dev/null", EventLogOptions{true});
+        bool threw = false;
+        try { log.append(1, "s", "t", "a"); } catch (const std::system_error&) { threw = true; }
+        std::cout << "fsync(/dev/null) failed: " << threw << "\n";
+        CHECK(threw);
+        CHECK(log.next_sequence() == 2);
     }
 
     fs::remove_all(dir);
