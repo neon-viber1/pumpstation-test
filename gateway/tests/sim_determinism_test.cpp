@@ -42,7 +42,7 @@ int main() {
     c1.stations = c2.stations = 3;
     CHECK(StationSimulator(c1).bytes() != StationSimulator(c2).bytes());
 
-    CHECK(scenarioNames().size() == 4);
+    CHECK(scenarioNames().size() == 5);
     for (auto n : scenarioNames()) {
         auto s = scenarioFromName(n);
         CHECK(s && scenarioName(*s) == n);

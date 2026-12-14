@@ -10,8 +10,8 @@ namespace pump {
 
 namespace {
 
-constexpr std::array<std::string_view, 4> kNames{"normal", "high_pressure", "falling_level",
-                                                 "silent"};
+constexpr std::array<std::string_view, 5> kNames{"normal", "high_pressure", "falling_level",
+                                                 "silent", "rising_level"};
 
 // splitmix64: small, fully specified PRNG.
 class Rng {
@@ -104,6 +104,10 @@ StationSimulator::StationSimulator(const SimConfig& config) : config_(config) {
                 pressure = kSimHighPressureKpa + (jp + 20) * 49 / 40;  // 700..749
             if (sc == Scenario::FallingLevel) {
                 st[i].level = std::max(0, st[i].level - (step + jx));
+                level = st[i].level;
+            }
+            if (sc == Scenario::RisingLevel) {
+                st[i].level += step + jx;
                 level = st[i].level;
             }
             append(bytes_, static_cast<std::uint8_t>(i + 1), ts, clamp16(300 + jf),

@@ -20,3 +20,22 @@ Plain C11 robustness test for `frame_decode` and the device feed path
   line: `<name> <hex bytes, or - for empty> <expected FRAME_ERR_* name>`.
 - The seed is printed at start and on every failure. Reproduce with
   `device_robustness <seed>` or `PUMP_ROBUSTNESS_SEED=<seed>`.
+
+## e2e_pipeline
+
+End-to-end tests of a scripted four-station scenario (normal, high pressure,
+rising level, silent) through simulator -> `FrameCollector` -> `RulesEngine`
+(with `forecast_overflow`) -> `EventLog`. The sources live in `gateway/tests/`.
+
+- `e2e_pipeline`: the log holds exactly the `forecast_overflow` (station 3),
+  `comms_lost` (station 4) and `pressure_above` (station 2) events, with
+  sequence numbers 1..3 and nothing for station 1; `pumpctl events` (also with
+  `--since` and `--station`) prints the same events. No network; never skips.
+- `e2e_pipeline_http_handler`: `GET /events?since=N` through `handleRequest`
+  returns the same events as JSON. No network; never skips.
+- `e2e_pipeline_http_loopback`: the same JSON over a real `HttpServer` on
+  127.0.0.1 with an ephemeral port. Exits 77 (skipped) only when sockets cannot
+  be created or connected.
+
+The scenario is deterministic (fixed seed, no clock) and each test uses its own
+temporary directory, so they can run in parallel.

@@ -76,6 +76,16 @@ int main() {
         CHECK(r.state.test(Alarm::LowLevel));
     }
 
+    // rising level
+    c.default_scenario = Scenario::RisingLevel;
+    {
+        auto r = run(c, 3);
+        CHECK(r.samples.size() == 20);
+        for (std::size_t i = 1; i < r.samples.size(); ++i)
+            CHECK(r.samples[i].level_mm > r.samples[i - 1].level_mm);
+        CHECK(r.samples.back().level_mm > 2 * kSimStartLevelMm);
+    }
+
     // silent + comms_lost
     c.default_scenario = Scenario::Silent;
     {
