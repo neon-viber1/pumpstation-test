@@ -48,6 +48,20 @@ pump_target_warnings(rules_engine_test)
 target_link_libraries(rules_engine_test PRIVATE pump_gateway)
 add_test(NAME rules_engine_test COMMAND rules_engine_test)
 
+find_package(Threads REQUIRED)
+target_sources(pump_gateway PRIVATE src/http_status.cpp src/http_server.cpp)
+
+add_executable(gateway_http_test tests/http_status_test.cpp)
+target_link_libraries(gateway_http_test PRIVATE pump_gateway)
+pump_target_warnings(gateway_http_test)
+add_test(NAME gateway_http_test COMMAND gateway_http_test)
+
+add_executable(gateway_http_loopback_test tests/http_loopback_test.cpp)
+target_link_libraries(gateway_http_loopback_test PRIVATE pump_gateway Threads::Threads)
+pump_target_warnings(gateway_http_loopback_test)
+add_test(NAME gateway_http_loopback_test COMMAND gateway_http_loopback_test)
+set_tests_properties(gateway_http_loopback_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+
 target_sources(pump_gateway PRIVATE src/pumpctl.cpp)
 add_executable(pumpctl src/pumpctl_main.cpp)
 target_link_libraries(pumpctl PRIVATE pump_gateway)
