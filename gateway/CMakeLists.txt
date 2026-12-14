@@ -1,4 +1,4 @@
-add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp)
+add_library(pump_gateway STATIC src/gateway.cpp src/hydro_model.cpp src/frame_collector.cpp)
 target_include_directories(pump_gateway PUBLIC include)
 target_link_libraries(pump_gateway PUBLIC pumpstation::hydro)
 
@@ -19,3 +19,20 @@ add_test(NAME event_log_test COMMAND event_log_test)
 add_executable(device_link_test tests/device_link_test.cpp)
 target_link_libraries(device_link_test PRIVATE pumpstation::device)
 add_test(NAME device_link_test COMMAND device_link_test)
+
+# Device C library is an implementation detail of FrameCollector.
+target_link_libraries(pump_gateway PRIVATE pumpstation::device)
+
+add_executable(frame_collector_test tests/frame_collector_test.cpp)
+target_link_libraries(frame_collector_test PRIVATE pump_gateway pumpstation::device)
+target_compile_options(frame_collector_test PRIVATE -Wall -Wextra)
+add_test(NAME frame_collector_test COMMAND frame_collector_test)
+
+# Only public gateway headers visible: device include dirs are not propagated.
+add_executable(no_c_leak_test tests/no_c_leak_test.cpp)
+target_link_libraries(no_c_leak_test PRIVATE pump_gateway)
+add_test(NAME no_c_leak_test COMMAND no_c_leak_test)
+
+add_test(NAME gateway_headers_no_c
+  COMMAND ${CMAKE_COMMAND} -DINCLUDE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/include
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/no_c_include_check.cmake)
