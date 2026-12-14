@@ -38,7 +38,8 @@ CliResult usageError(const std::string& msg) {
 // Escapes control characters so output stays one line per record.
 std::string sanitize(const std::string& s) {
     std::string out;
-    for (unsigned char c : s) {
+    for (const char ch : s) {
+        const auto c = static_cast<unsigned char>(ch);
         if (c == '\t') out += "\\t";
         else if (c == '\n') out += "\\n";
         else if (c == '\r') out += "\\r";

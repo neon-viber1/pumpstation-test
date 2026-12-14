@@ -12,7 +12,7 @@ static int failures;
 
 static std::vector<std::byte> readAll(StationSimulator& s, std::size_t chunk) {
     std::vector<std::byte> out, buf(chunk);
-    while (std::size_t n = s.read(buf)) out.insert(out.end(), buf.begin(), buf.begin() + n);
+    while (std::size_t n = s.read(buf)) out.insert(out.end(), buf.begin(), buf.begin() + static_cast<std::ptrdiff_t>(n));
     return out;
 }
 

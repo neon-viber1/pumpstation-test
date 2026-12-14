@@ -21,9 +21,12 @@ static Bytes frame(std::uint8_t addr, std::uint8_t fn, const Sample& s) {
     f.function = fn;
     f.payload_len = 14;
     auto p = f.payload;
-    p[0] = s.timestamp_s >> 24; p[1] = s.timestamp_s >> 16;
-    p[2] = s.timestamp_s >> 8;  p[3] = s.timestamp_s;
-    auto put = [&](int i, std::uint16_t v) { p[i] = v >> 8; p[i + 1] = v & 0xFF; };
+    const auto byte_of = [](std::uint32_t v, unsigned shift) {
+        return static_cast<std::uint8_t>((v >> shift) & 0xFFu);
+    };
+    p[0] = byte_of(s.timestamp_s, 24); p[1] = byte_of(s.timestamp_s, 16);
+    p[2] = byte_of(s.timestamp_s, 8);  p[3] = byte_of(s.timestamp_s, 0);
+    auto put = [&](int i, std::uint16_t v) { p[i] = byte_of(v, 8); p[i + 1] = byte_of(v, 0); };
     put(4, s.flow_lpm); put(6, s.pressure_kpa); put(8, s.level_mm);
     put(10, s.motor_current_ma); put(12, s.flags);
     std::uint8_t out[FRAME_MAX_LEN];
@@ -181,7 +184,7 @@ int main() {
         for (std::uint32_t i = 0; i < 50; ++i) {
             int n = rng() % 4;
             for (int j = 0; j < n; ++j) stream.push_back(std::byte(0x80 | (rng() % 0x70)));
-            expect.push_back(mk(10 + i, 100 + i));
+            expect.push_back(mk(10 + i, static_cast<std::uint16_t>(100 + i)));
             append(stream, frame(expect.back()));
         }
         for (int round = 0; round < 20; ++round) {

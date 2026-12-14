@@ -162,7 +162,10 @@ void discard_tail(const std::filesystem::path& path, std::uint64_t valid_bytes) 
 
 std::uint32_t crc32(std::string_view data) noexcept {
     std::uint32_t c = 0xFFFFFFFFU;
-    for (unsigned char b : data) c = kTable[(c ^ b) & 0xFFU] ^ (c >> 8);
+    for (const char ch : data) {
+        const auto b = static_cast<std::uint8_t>(ch);
+        c = kTable[(c ^ b) & 0xFFU] ^ (c >> 8);
+    }
     return c ^ 0xFFFFFFFFU;
 }
 
