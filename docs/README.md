@@ -38,3 +38,5 @@ Sample frame (to the device): address, function `0x10`, 14-byte payload, CRC. Pa
 Report frame (from the device): address, function `0x03`, 17-byte payload, CRC. Payload: byte count (16), the 14-byte sample above, alarm mask (u16 big-endian).
 
 The gateway `RulesEngine` turns samples, alarm edges and comms loss into events written through the `EventLog`; see `gateway/README.md`.
+
+`pumpctl` (`gateway/README.md`) is the operator CLI for status, event log queries (`events --since N --station ID`) and rule toggling.

@@ -41,3 +41,33 @@ Config (`RulesEngine::loadRules`): `key=value` lines, `#` comments, a rule
 starts at `rule=<name>`; keys `kind`, `enabled`, `threshold`, `samples`,
 `timeout_ms`, `cooldown_ms`, `station`, `alarm_mask` (hex). Malformed input
 throws `std::invalid_argument` with the line number.
+
+## pumpctl
+
+`pumpctl` is the operator command line (`src/pumpctl_main.cpp`). All logic lives in
+in-process handlers (`include/pumpctl.hpp`: `runPumpctl`, `cmdStatus`, `cmdEvents`,
+`cmdRules`) that return a `CliResult{exit_code, output}`, so tests call them without
+spawning processes. Arguments are parsed by hand.
+
+```
+pumpctl [--log PATH] [--snapshot PATH] [--rules PATH] <command> [args]
+  status                              latest sample and alarm state per station
+  events [--since N] [--station ID]   events with sequence number > N (exclusive)
+  rules list | enable <name> | disable <name>
+```
+
+- `events` reads the log through `EventLog::read` (never writes; a torn tail is
+  ignored). `--since N` takes an unsigned 64-bit decimal; `--since=N` and
+  `--station=ID` forms work; both filters combine with AND. Output is one line per
+  event: `seq<TAB>timestamp_ms<TAB>station<TAB>type<TAB>message`, with control
+  characters escaped.
+- `status` reads an in-memory snapshot or `--snapshot PATH`: one station per line,
+  whitespace-separated `key=value` tokens (`station`, `timestamp_s`, `flow_lpm`,
+  `pressure_kpa`, `level_mm`, `motor_current_ma`, `flags`, `alarm_mask` in hex),
+  `#` comments; a later line for the same station replaces an earlier one.
+- `rules` operates on a `RulesEngine` loaded from `--rules PATH`. Enable/disable only
+  affects the running process and is not persisted. The engine is backed by a scratch
+  log in the temp directory, never the real event log.
+- Exit codes: 0 success, 1 runtime failure (unreadable log/snapshot, unknown rule,
+  malformed file), 2 usage error (unknown subcommand, bad or missing arguments);
+  usage errors print the usage text.
