@@ -1,0 +1,12 @@
+# Known-bad frames: <name> <hex bytes, or - for empty> <expected frame_status_t name>
+# Decode order: length, CRC, function. Lines starting with # are ignored.
+bad_empty - FRAME_ERR_TOO_SHORT
+bad_short_1 11 FRAME_ERR_TOO_SHORT
+bad_short_3 111000 FRAME_ERR_TOO_SHORT
+bad_long_37 00000000000000000000000000000000000000000000000000000000000000000000000000 FRAME_ERR_TOO_LONG
+bad_all_zero_4 00000000 FRAME_ERR_BAD_CRC
+bad_all_ff_4 FFFFFFFF FRAME_ERR_BAD_CRC
+bad_crc 11100000 FRAME_ERR_BAD_CRC
+bad_function_valid_crc 1105CDE3 FRAME_ERR_BAD_FUNCTION
+bad_function_zero_valid_crc 1100010203C8A2 FRAME_ERR_BAD_FUNCTION
+bad_truncated_payload 1110000102030405060708090A0B FRAME_ERR_BAD_CRC
