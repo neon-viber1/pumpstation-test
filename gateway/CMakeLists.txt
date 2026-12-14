@@ -24,3 +24,18 @@ add_executable(rules_engine_test tests/rules_engine_test.cpp)
 target_link_libraries(rules_engine_test PRIVATE pump_gateway)
 target_compile_options(rules_engine_test PRIVATE -Wall -Wextra)
 add_test(NAME rules_engine_test COMMAND rules_engine_test)
+
+find_package(Threads REQUIRED)
+target_sources(pump_gateway PRIVATE src/http_status.cpp src/http_server.cpp)
+target_compile_options(pump_gateway PRIVATE -Wall -Wextra)
+
+add_executable(gateway_http_test tests/http_status_test.cpp)
+target_link_libraries(gateway_http_test PRIVATE pump_gateway)
+target_compile_options(gateway_http_test PRIVATE -Wall -Wextra)
+add_test(NAME gateway_http_test COMMAND gateway_http_test)
+
+add_executable(gateway_http_loopback_test tests/http_loopback_test.cpp)
+target_link_libraries(gateway_http_loopback_test PRIVATE pump_gateway Threads::Threads)
+target_compile_options(gateway_http_loopback_test PRIVATE -Wall -Wextra)
+add_test(NAME gateway_http_loopback_test COMMAND gateway_http_loopback_test)
+set_tests_properties(gateway_http_loopback_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)

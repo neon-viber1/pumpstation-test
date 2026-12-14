@@ -41,3 +41,30 @@ Config (`RulesEngine::loadRules`): `key=value` lines, `#` comments, a rule
 starts at `rule=<name>`; keys `kind`, `enabled`, `threshold`, `samples`,
 `timeout_ms`, `cooldown_ms`, `station`, `alarm_mask` (hex). Malformed input
 throws `std::invalid_argument` with the line number.
+
+## HttpServer / status interface
+
+Read-only HTTP/1.1 status interface. `http_status.hpp/.cpp` hold the socket-free
+parts (`parseRequest`, `handleRequest`, `renderResponse`, `jsonEscape`);
+`http_server.hpp/.cpp` hold `pump::HttpServer`, a single-thread `poll()` loop
+(POSIX sockets, non-blocking, max 64 clients, 5 s idle timeout, one request per
+connection, `Connection: close`). It binds `127.0.0.1` by default.
+
+Routes (`GET` only): `/health` (`{"status":"ok"}`), `/stations` (latest
+samples/alarms from `StatusSource::latestStations`) and `/events?since=N`
+(events with `sequence > N`, in order, at most 1000 per response; `since` is
+1-20 decimal digits fitting `uint64`, default 0; any other query is a 400).
+
+Status codes: 200; 400 malformed request line/headers or bad `since`; 404
+unknown path; 405 other method on a known path (with `Allow: GET`); 414 request
+line over 2048 bytes; 431 header block over 8192 bytes. Request bodies are not
+read.
+
+JSON strings go through `jsonEscape`: quote, backslash, `\b \f \n \r \t`,
+other control bytes and 0x7f as `\u00XX`, invalid UTF-8 bytes as `�`.
+Non-finite numbers are rendered as `null`.
+
+Tests: `gateway_http_test` needs no network. `gateway_http_loopback_test`
+listens on port 0 (the port is read back with `getsockname`, so parallel ctest
+runs do not collide) and exits 77 (CTest `SKIP_RETURN_CODE`) if sockets are
+unavailable.
