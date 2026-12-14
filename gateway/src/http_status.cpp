@@ -247,15 +247,22 @@ HttpResponse handleRequest(const HttpRequest& req, const StatusSource& source) {
         return r;
     }
     if (p == "/health") return make(200, "OK", "{\"status\":\"ok\"}");
-    if (p == "/stations") {
-        return make(200, "OK",
-                    stationsJson(source.latestStations ? source.latestStations()
-                                                       : std::vector<StationSnapshot>{}));
+    // The sources do I/O (e.g. reading the event log) and may throw; a failing
+    // source must only fail this request, never the server loop.
+    try {
+        if (p == "/stations") {
+            return make(200, "OK",
+                        stationsJson(source.latestStations ? source.latestStations()
+                                                           : std::vector<StationSnapshot>{}));
+        }
+        std::vector<EventRecord> ev;
+        if (source.eventsSince)
+            ev = source.eventsSince(req.since.value_or(0), kMaxEventsPerResponse);
+        if (ev.size() > kMaxEventsPerResponse) ev.resize(kMaxEventsPerResponse);
+        return make(200, "OK", eventsJson(ev));
+    } catch (...) {
+        return make(500, "Internal Server Error", errBody("internal error"));
     }
-    std::vector<EventRecord> ev;
-    if (source.eventsSince) ev = source.eventsSince(req.since.value_or(0), kMaxEventsPerResponse);
-    if (ev.size() > kMaxEventsPerResponse) ev.resize(kMaxEventsPerResponse);
-    return make(200, "OK", eventsJson(ev));
 }
 
 std::string renderResponse(const HttpResponse& r) {

@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <iostream>
 #include <limits>
+#include <stdexcept>
 
 namespace fs = std::filesystem;
 using namespace pump;
@@ -223,6 +224,20 @@ int main() {
             CHECK(eventLogReader(fs::path(d) / "missing.log")(0, 10).empty());
             fs::remove_all(d);
         }
+    }
+
+    // Throwing sources become 500, not an escaping exception.
+    {
+        StatusSource thr;
+        thr.latestStations = []() -> std::vector<StationSnapshot> { throw std::runtime_error("x"); };
+        thr.eventsSince = [](std::uint64_t, std::size_t) -> std::vector<EventRecord> {
+            throw std::runtime_error("x");
+        };
+        CHECK(route("GET /stations HTTP/1.1", thr).status == 500);
+        CHECK(route("GET /events?since=1 HTTP/1.1", thr).status == 500);
+        CHECK(route("GET /events HTTP/1.1", thr).body == "{\"error\":\"internal error\"}");
+        CHECK(route("GET /health HTTP/1.1", thr).status == 200);
+        CHECK(route("POST /events HTTP/1.1", thr).status == 405);
     }
 
     if (failures) {

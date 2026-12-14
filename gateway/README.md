@@ -57,7 +57,8 @@ samples/alarms from `StatusSource::latestStations`) and `/events?since=N`
 
 Status codes: 200; 400 malformed request line/headers or bad `since`; 404
 unknown path; 405 other method on a known path (with `Allow: GET`); 414 request
-line over 2048 bytes; 431 header block over 8192 bytes. Request bodies are not
+line over 2048 bytes; 431 header block over 8192 bytes; 500 if a `StatusSource`
+callback throws (only that request fails; the server keeps running). Request bodies are not
 read.
 
 JSON strings go through `jsonEscape`: quote, backslash, `\b \f \n \r \t`,

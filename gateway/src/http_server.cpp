@@ -80,7 +80,17 @@ void HttpServer::onReadable(Client& c) {
             c.in.append(buf, static_cast<std::size_t>(n));
             HttpRequest req;
             ParseStatus st = parseRequest(c.in, req);
-            if (st == ParseStatus::Ok) respond(c, handleRequest(req, source_));
+            if (st == ParseStatus::Ok) {
+                HttpResponse resp;
+                try {
+                    resp = handleRequest(req, source_);
+                } catch (...) {  // e.g. bad_alloc: fail this request only
+                    resp.status = 500;
+                    resp.reason = "Internal Server Error";
+                    resp.body = "{\"error\":\"internal error\"}";
+                }
+                respond(c, resp);
+            }
             else if (st != ParseStatus::Incomplete) respond(c, errorResponse(st));
             if (c.in.size() > kMaxHeaderBytes + sizeof buf) c.in.clear();  // defensive
             continue;

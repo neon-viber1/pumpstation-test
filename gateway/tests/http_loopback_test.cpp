@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <thread>
 
 namespace fs = std::filesystem;
@@ -126,6 +127,29 @@ int main() {
     }
     server.stop();
     loop.join();
+
+    // A throwing source must produce a 500 and leave the server running.
+    if (rc == 0) {
+        StatusSource bad = src;
+        bad.eventsSince = [](std::uint64_t, std::size_t) -> std::vector<EventRecord> {
+            throw std::runtime_error("boom");
+        };
+        bad.latestStations = []() -> std::vector<StationSnapshot> { throw 42; };
+        HttpServer s2(bad, 0);
+        if (s2.listen()) {
+            std::thread loop2([&] { s2.run(); });
+            exchange(s2.port(), "GET /events HTTP/1.1\r\n\r\n", resp, closed);
+            CHECK(resp.rfind("HTTP/1.1 500", 0) == 0);
+            CHECK(resp.find("boom") == std::string::npos);
+            CHECK(closed);
+            exchange(s2.port(), "GET /stations HTTP/1.1\r\n\r\n", resp, closed);
+            CHECK(resp.rfind("HTTP/1.1 500", 0) == 0);
+            exchange(s2.port(), "GET /health HTTP/1.1\r\n\r\n", resp, closed);
+            CHECK(resp.rfind("HTTP/1.1 200", 0) == 0);
+            s2.stop();
+            loop2.join();
+        }
+    }
     fs::remove_all(dir);
     if (rc == 0 && failures) {
         std::cerr << failures << " check(s) failed\n";
