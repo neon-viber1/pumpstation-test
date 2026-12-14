@@ -53,6 +53,9 @@ public:
     bool setEnabled(const std::string& name, bool enabled);
     bool isEnabled(const std::string& name) const;
 
+    // Read-only view of the configured rules (current enabled state included).
+    const std::vector<Rule>& rules() const noexcept { return rules_; }
+
     // key=value rules; a new rule starts at "rule=<name>". Throws
     // std::invalid_argument (with line number) on malformed input.
     static std::vector<Rule> loadRules(std::istream& in);
