@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(pumpstation LANGUAGES C CXX)
+project(pumpstation LANGUAGES C CXX Fortran)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -13,3 +13,4 @@ enable_testing()
 
 add_subdirectory(device)
 add_subdirectory(gateway)
+add_subdirectory(hydro)
