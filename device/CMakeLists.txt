@@ -11,3 +11,10 @@ target_include_directories(pump_telemetry PUBLIC include)
 add_executable(telemetry_test tests/telemetry_test.c)
 target_link_libraries(telemetry_test PRIVATE pump_telemetry)
 add_test(NAME telemetry_test COMMAND telemetry_test)
+
+add_library(pump_alarm STATIC src/alarm.c)
+target_include_directories(pump_alarm PUBLIC include)
+
+add_executable(alarm_test tests/alarm_test.c)
+target_link_libraries(alarm_test PRIVATE pump_alarm)
+add_test(NAME alarm_test COMMAND alarm_test)
