@@ -1,0 +1,56 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug"}
+    },
+    {
+      "name": "dev",
+      "inherits": "base",
+      "displayName": "Development (default warnings, no sanitizers)",
+      "cacheVariables": {"PUMP_SANITIZE": "none"}
+    },
+    {
+      "name": "werror",
+      "inherits": "base",
+      "displayName": "Strict warnings as errors",
+      "cacheVariables": {"PUMP_WERROR": "ON", "PUMP_SANITIZE": "none"}
+    },
+    {
+      "name": "asan-ubsan",
+      "inherits": "base",
+      "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer",
+      "cacheVariables": {"PUMP_WERROR": "ON", "PUMP_SANITIZE": "address+undefined"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "dev", "configurePreset": "dev"},
+    {"name": "werror", "configurePreset": "werror"},
+    {"name": "asan-ubsan", "configurePreset": "asan-ubsan"}
+  ],
+  "testPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev",
+      "output": {"outputOnFailure": true}
+    },
+    {
+      "name": "werror",
+      "configurePreset": "werror",
+      "output": {"outputOnFailure": true}
+    },
+    {
+      "name": "asan-ubsan",
+      "configurePreset": "asan-ubsan",
+      "output": {"outputOnFailure": true},
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=1:strict_string_checks=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      }
+    }
+  ]
+}
