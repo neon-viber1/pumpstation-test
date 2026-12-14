@@ -1,0 +1,7 @@
+/build/
+/build-*/
+/out/
+CMakeCache.txt
+CMakeFiles/
+.vscode/
+.idea/
