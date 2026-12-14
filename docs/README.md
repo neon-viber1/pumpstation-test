@@ -36,3 +36,13 @@ Link with `target_link_libraries(<target> PRIVATE pumpstation::device)`. Version
 Sample frame (to the device): address, function `0x10`, 14-byte payload, CRC. Payload, big-endian: `timestamp_s` (u32), `flow_lpm`, `pressure_kpa`, `level_mm`, `motor_current_ma`, `flags` (u16 each). Frames for another address, or with another function, are consumed and ignored.
 
 Report frame (from the device): address, function `0x03`, 17-byte payload, CRC. Payload: byte count (16), the 14-byte sample above, alarm mask (u16 big-endian).
+
+## Gateway frame collector
+
+`gateway/include/frame_collector.hpp` provides `pump::FrameCollector`, which reads a `ByteTransport`, decodes sample frames through the C device library and queues samples and alarm edges using C++ types only (see `gateway/README.md`).
+
+The gateway `RulesEngine` turns samples, alarm edges and comms loss into events written through the `EventLog`; see `gateway/README.md`.
+
+## Station simulator
+
+`pump::StationSimulator` (`gateway/include/station_simulator.hpp`) is a deterministic `ByteTransport` that emits sample frames for up to 20 stations in the scenarios `normal`, `high_pressure`, `falling_level` and `silent`; see `gateway/README.md`.

@@ -1,0 +1,12 @@
+# Fails if a public gateway header mentions pump_device or includes a C header.
+file(GLOB headers "${INCLUDE_DIR}/*.hpp")
+set(bad "")
+foreach(h IN LISTS headers)
+  file(READ "${h}" text)
+  if(text MATCHES "pump_device|pump_frame\\.h|pump_telemetry|pump_alarm|pump_crc16")
+    list(APPEND bad "${h}")
+  endif()
+endforeach()
+if(bad)
+  message(FATAL_ERROR "C device headers referenced in public headers: ${bad}")
+endif()
