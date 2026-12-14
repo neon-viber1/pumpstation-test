@@ -57,6 +57,16 @@ target_compile_options(gateway_http_loopback_test PRIVATE -Wall -Wextra)
 add_test(NAME gateway_http_loopback_test COMMAND gateway_http_loopback_test)
 set_tests_properties(gateway_http_loopback_test PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
 
+target_sources(pump_gateway PRIVATE src/pumpctl.cpp)
+add_executable(pumpctl src/pumpctl_main.cpp)
+target_link_libraries(pumpctl PRIVATE pump_gateway)
+target_compile_options(pumpctl PRIVATE -Wall -Wextra)
+
+add_executable(pumpctl_test tests/pumpctl_test.cpp)
+target_link_libraries(pumpctl_test PRIVATE pump_gateway)
+target_compile_options(pumpctl_test PRIVATE -Wall -Wextra)
+add_test(NAME pumpctl_test COMMAND pumpctl_test)
+
 # Multi-station device simulator (library + CLI). The C codec stays private.
 add_library(sim_station STATIC src/station_simulator.cpp)
 target_include_directories(sim_station PUBLIC include)
