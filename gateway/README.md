@@ -61,3 +61,27 @@ Config (`RulesEngine::loadRules`): `key=value` lines, `#` comments, a rule
 starts at `rule=<name>`; keys `kind`, `enabled`, `threshold`, `samples`,
 `timeout_ms`, `cooldown_ms`, `station`, `alarm_mask` (hex). Malformed input
 throws `std::invalid_argument` with the line number.
+
+## Station simulator
+
+`gateway/include/station_simulator.hpp` provides `pump::StationSimulator`, a
+`ByteTransport` that serves a deterministic byte stream for 1..20 simulated
+stations (addresses 1..N, otherwise `std::invalid_argument`). Frames are built
+with the C frame codec (function 0x10, 14-byte sample payload, CRC-16/Modbus),
+which stays private to the library; the public header uses C++ types only. It
+can be passed straight to `FrameCollector`.
+
+Scenarios, selectable by name with `scenarioFromName` (list: `scenarioNames()`):
+`normal`, `high_pressure` (pressure rises to 700..749 kPa from the middle of the
+run), `falling_level` (level falls monotonically from about 2000 mm to 0) and
+`silent` (two frames, then nothing, so `comms_lost` can fire). `SimConfig`
+sets a default scenario plus per-station overrides, the seed, the tick count and
+the interval between ticks. Frames are ordered tick by tick, then by address.
+
+Determinism: the same seed, scenario assignment, station count, tick count and
+interval give identical bytes, independent of read chunk size and across
+`reset()`. A built-in PRNG is used (no `<random>` distributions, no clock).
+
+CLI: `sim_station_cli [--list] [--scenario <name>] [--seed <n>] [--stations <1..20>]
+[--ticks <n>] [--hex]` writes raw bytes (or hex) to stdout; `--list` prints the
+scenario names. Bad arguments print a message to stderr and exit with status 2.
